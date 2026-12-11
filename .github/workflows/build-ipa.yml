@@ -25,17 +25,61 @@ jobs:
           import WebKit
 
           @main
-          class AppDelegate: UIResponder, UIApplicationDelegate, WKNavigationDelegate {
+          class AppDelegate: UIResponder, UIApplicationDelegate, WKNavigationDelegate, WKScriptMessageHandler {
               var window: UIWindow?
+              var webView: WKWebView!
 
               func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
                   let window = UIWindow(frame: UIScreen.main.bounds)
                   let vc = UIViewController()
+                  vc.view.backgroundColor = UIColor(red: 0.04, green: 0.06, blue: 0.09, alpha: 1.0)
+
                   let config = WKWebViewConfiguration()
                   config.preferences.setValue(true, forKey: "allowFileAccessFromFileURLs")
-                  let webView = WKWebView(frame: vc.view.bounds, configuration: config)
+                  config.userContentController.add(self, name: "nativeAction")
+
+                  let bridgeJS = """
+                  document.addEventListener('click', function(e) {
+                      const a = e.target.closest('a');
+                      if (!a) return;
+                      const href = a.getAttribute('href') || '';
+                      if (href.endsWith('.mobileconfig') || href.startsWith('data:') || href.startsWith('blob:') || a.hasAttribute('download')) {
+                          e.preventDefault();
+                          if (href.startsWith('blob:')) {
+                              fetch(href).then(r => r.blob()).then(blob => {
+                                  const reader = new FileReader();
+                                  reader.onloadend = () => {
+                                      window.webkit.messageHandlers.nativeAction.postMessage({
+                                          type: 'file',
+                                          filename: a.getAttribute('download') || 'export.png',
+                                          dataUrl: reader.result
+                                      });
+                                  };
+                                  reader.readAsDataURL(blob);
+                              });
+                          } else if (href.startsWith('data:')) {
+                              window.webkit.messageHandlers.nativeAction.postMessage({
+                                  type: 'file',
+                                  filename: a.getAttribute('download') || 'export.png',
+                                  dataUrl: href
+                              });
+                          } else {
+                              window.webkit.messageHandlers.nativeAction.postMessage({
+                                  type: 'bundled',
+                                  path: href
+                              });
+                          }
+                      }
+                  }, true);
+                  """
+                  let script = WKUserScript(source: bridgeJS, injectionTime: .atDocumentEnd, forMainFrameOnly: true)
+                  config.userContentController.addUserScript(script)
+
+                  webView = WKWebView(frame: vc.view.bounds, configuration: config)
                   webView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
                   webView.navigationDelegate = self
+                  webView.isOpaque = false
+                  webView.backgroundColor = .clear
                   vc.view.addSubview(webView)
 
                   if let url = Bundle.main.url(forResource: "index", withExtension: "html", subdirectory: "Kazoo") {
@@ -46,6 +90,43 @@ jobs:
                   window.makeKeyAndVisible()
                   self.window = window
                   return true
+              }
+
+              func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
+                  guard let body = message.body as? [String: Any],
+                        let type = body["type"] as? String else { return }
+
+                  if type == "file",
+                     let filename = body["filename"] as? String,
+                     let dataUrl = body["dataUrl"] as? String,
+                     let commaIdx = dataUrl.firstIndex(of: ",") {
+                      let base64 = String(dataUrl[dataUrl.index(after: commaIdx)...])
+                      if let data = Data(base64Encoded: base64) {
+                          let tempURL = FileManager.default.temporaryDirectory.appendingPathComponent(filename)
+                          try? data.write(to: tempURL)
+                          presentShareSheet(for: tempURL)
+                      }
+                  } else if type == "bundled", let path = body["path"] as? String {
+                      let cleanName = (path as NSString).lastPathComponent
+                      let name = (cleanName as NSString).deletingPathExtension
+                      let ext = (cleanName as NSString).pathExtension
+                      if let fileURL = Bundle.main.url(forResource: name, withExtension: ext, subdirectory: "Kazoo") {
+                          presentShareSheet(for: fileURL)
+                      }
+                  }
+              }
+
+              func presentShareSheet(for url: URL) {
+                  DispatchQueue.main.async {
+                      guard let rootVC = self.window?.rootViewController else { return }
+                      let activityVC = UIActivityViewController(activityItems: [url], applicationActivities: nil)
+                      if let popover = activityVC.popoverPresentationController {
+                          popover.sourceView = rootVC.view
+                          popover.sourceRect = CGRect(x: rootVC.view.bounds.midX, y: rootVC.view.bounds.midY, width: 0, height: 0)
+                          popover.permittedArrowDirections = []
+                      }
+                      rootVC.present(activityVC, animated: true)
+                  }
               }
           }
           EOF
@@ -64,13 +145,15 @@ jobs:
               <key>CFBundleDisplayName</key>
               <string>KazutoStudio</string>
               <key>CFBundleShortVersionString</key>
-              <string>1.0</string>
+              <string>1.1</string>
               <key>CFBundleVersion</key>
-              <string>1</string>
+              <string>2</string>
               <key>CFBundlePackageType</key>
               <string>APPL</string>
               <key>LSRequiresIPhoneOS</key>
               <true/>
+              <key>NSPhotoLibraryAddUsageDescription</key>
+              <string>Save generated widget icons to your photo library.</string>
               <key>UILaunchScreen</key>
               <dict/>
           </dict>
@@ -142,4 +225,3 @@ jobs:
         with:
           name: KazutoStudio-IPA
           path: KazutoStudio.ipa
-
