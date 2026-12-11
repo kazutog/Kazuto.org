@@ -23,57 +23,23 @@ jobs:
           cat << 'EOF' > AppSrc/AppDelegate.swift
           import UIKit
           import WebKit
+          import Network
 
           @main
           class AppDelegate: UIResponder, UIApplicationDelegate, WKNavigationDelegate, WKScriptMessageHandler {
               var window: UIWindow?
               var webView: WKWebView!
+              var listener: NWListener?
+              var latestProfileData: Data?
 
               func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
                   let window = UIWindow(frame: UIScreen.main.bounds)
                   let vc = UIViewController()
-                  vc.view.backgroundColor = UIColor(red: 0.04, green: 0.06, blue: 0.09, alpha: 1.0)
+                  vc.view.backgroundColor = UIColor(red: 0.04, green: 0.05, blue: 0.07, alpha: 1.0)
 
                   let config = WKWebViewConfiguration()
                   config.preferences.setValue(true, forKey: "allowFileAccessFromFileURLs")
                   config.userContentController.add(self, name: "nativeAction")
-
-                  let bridgeJS = """
-                  document.addEventListener('click', function(e) {
-                      const a = e.target.closest('a');
-                      if (!a) return;
-                      const href = a.getAttribute('href') || '';
-                      if (href.endsWith('.mobileconfig') || href.startsWith('data:') || href.startsWith('blob:') || a.hasAttribute('download')) {
-                          e.preventDefault();
-                          if (href.startsWith('blob:')) {
-                              fetch(href).then(r => r.blob()).then(blob => {
-                                  const reader = new FileReader();
-                                  reader.onloadend = () => {
-                                      window.webkit.messageHandlers.nativeAction.postMessage({
-                                          type: 'file',
-                                          filename: a.getAttribute('download') || 'export.png',
-                                          dataUrl: reader.result
-                                      });
-                                  };
-                                  reader.readAsDataURL(blob);
-                              });
-                          } else if (href.startsWith('data:')) {
-                              window.webkit.messageHandlers.nativeAction.postMessage({
-                                  type: 'file',
-                                  filename: a.getAttribute('download') || 'export.png',
-                                  dataUrl: href
-                              });
-                          } else {
-                              window.webkit.messageHandlers.nativeAction.postMessage({
-                                  type: 'bundled',
-                                  path: href
-                              });
-                          }
-                      }
-                  }, true);
-                  """
-                  let script = WKUserScript(source: bridgeJS, injectionTime: .atDocumentEnd, forMainFrameOnly: true)
-                  config.userContentController.addUserScript(script)
 
                   webView = WKWebView(frame: vc.view.bounds, configuration: config)
                   webView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
@@ -106,14 +72,43 @@ jobs:
                           try? data.write(to: tempURL)
                           presentShareSheet(for: tempURL)
                       }
-                  } else if type == "bundled", let path = body["path"] as? String {
-                      let cleanName = (path as NSString).lastPathComponent
-                      let name = (cleanName as NSString).deletingPathExtension
-                      let ext = (cleanName as NSString).pathExtension
-                      if let fileURL = Bundle.main.url(forResource: name, withExtension: ext, subdirectory: "Kazoo") {
-                          presentShareSheet(for: fileURL)
+                  } else if type == "installProfile",
+                            let base64 = body["base64"] as? String,
+                            let data = Data(base64Encoded: base64) {
+                      self.latestProfileData = data
+                      serveProfileInSafari()
+                  }
+              }
+
+              func serveProfileInSafari() {
+                  listener?.cancel()
+                  guard let newListener = try? NWListener(using: .tcp, on: .any) else { return }
+                  self.listener = newListener
+
+                  newListener.newConnectionHandler = { [weak self] conn in
+                      conn.start(queue: .main)
+                      conn.receive(minimumIncompleteLength: 1, maximumLength: 4096) { _, _, _, _ in
+                          guard let data = self?.latestProfileData else { return }
+                          let header = "HTTP/1.1 200 OK\r\nContent-Type: application/x-apple-aspen-config\r\nContent-Disposition: attachment; filename=\"KazutoStudio.mobileconfig\"\r\nContent-Length: \(data.count)\r\nConnection: close\r\n\r\n"
+                          var response = Data(header.utf8)
+                          response.append(data)
+                          conn.send(content: response, completion: .contentProcessed({ _ in
+                              conn.cancel()
+                          }))
                       }
                   }
+
+                  newListener.stateUpdateHandler = { state in
+                      if case .ready = state, let port = newListener.port {
+                          DispatchQueue.main.async {
+                              let host = "http://127.0.0.1:" + String(port.rawValue) + "/KazutoStudio.mobileconfig"
+                              if let url = URL(string: host) {
+                                  UIApplication.shared.open(url)
+                              }
+                          }
+                      }
+                  }
+                  newListener.start(queue: .main)
               }
 
               func presentShareSheet(for url: URL) {
@@ -145,13 +140,18 @@ jobs:
               <key>CFBundleDisplayName</key>
               <string>KazutoStudio</string>
               <key>CFBundleShortVersionString</key>
-              <string>1.1</string>
+              <string>2.0</string>
               <key>CFBundleVersion</key>
-              <string>2</string>
+              <string>3</string>
               <key>CFBundlePackageType</key>
               <string>APPL</string>
               <key>LSRequiresIPhoneOS</key>
               <true/>
+              <key>NSAppTransportSecurity</key>
+              <dict>
+                  <key>NSAllowsLocalNetworking</key>
+                  <true/>
+              </dict>
               <key>NSPhotoLibraryAddUsageDescription</key>
               <string>Save generated widget icons to your photo library.</string>
               <key>UILaunchScreen</key>
