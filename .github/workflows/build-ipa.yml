@@ -23,11 +23,14 @@ jobs:
           cat << 'EOF' > AppSrc/AppDelegate.swift
           import UIKit
           import WebKit
+          import Network
 
           @main
           class AppDelegate: UIResponder, UIApplicationDelegate, WKNavigationDelegate, WKScriptMessageHandler {
               var window: UIWindow?
               var webView: WKWebView!
+              var listener: NWListener?
+              var profileData: Data?
 
               func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
                   let window = UIWindow(frame: UIScreen.main.bounds)
@@ -69,7 +72,39 @@ jobs:
                           try? data.write(to: tempURL)
                           presentShareSheet(for: tempURL)
                       }
+                  } else if type == "installProfile",
+                            let base64 = body["base64"] as? String,
+                            let data = Data(base64Encoded: base64) {
+                      self.profileData = data
+                      openInSafari()
                   }
+              }
+
+              func openInSafari() {
+                  listener?.cancel()
+                  guard let l = try? NWListener(using: .tcp, on: .any) else { return }
+                  self.listener = l
+
+                  l.newConnectionHandler = { [weak self] conn in
+                      conn.start(queue: .main)
+                      conn.receive(minimumIncompleteLength: 1, maximumLength: 4096) { _, _, _, _ in
+                          guard let data = self?.profileData else { return }
+                          let hdr = "HTTP/1.1 200 OK\r\nContent-Type: application/x-apple-aspen-config\r\nContent-Disposition: attachment; filename=\"KazutoStudio.mobileconfig\"\r\nContent-Length: \(data.count)\r\nConnection: close\r\n\r\n"
+                          var res = Data(hdr.utf8)
+                          res.append(data)
+                          conn.send(content: res, completion: .contentProcessed({ _ in conn.cancel() }))
+                      }
+                  }
+
+                  l.stateUpdateHandler = { state in
+                      if case .ready = state, let port = l.port {
+                          DispatchQueue.main.async {
+                              let u = "http://127.0.0.1:" + String(port.rawValue) + "/KazutoStudio.mobileconfig"
+                              if let url = URL(string: u) { UIApplication.shared.open(url) }
+                          }
+                      }
+                  }
+                  l.start(queue: .main)
               }
 
               func presentShareSheet(for url: URL) {
@@ -101,13 +136,18 @@ jobs:
               <key>CFBundleDisplayName</key>
               <string>KazutoStudio</string>
               <key>CFBundleShortVersionString</key>
-              <string>3.0</string>
+              <string>4.0</string>
               <key>CFBundleVersion</key>
-              <string>4</string>
+              <string>5</string>
               <key>CFBundlePackageType</key>
               <string>APPL</string>
               <key>LSRequiresIPhoneOS</key>
               <true/>
+              <key>NSAppTransportSecurity</key>
+              <dict>
+                  <key>NSAllowsLocalNetworking</key>
+                  <true/>
+              </dict>
               <key>NSPhotoLibraryAddUsageDescription</key>
               <string>Save generated icons to your photo library.</string>
               <key>UILaunchScreen</key>
