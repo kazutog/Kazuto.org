@@ -16,12 +16,12 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
 
       - name: Initialize Capacitor and iOS Shell
         run: |
           npm init -y
-          npm install @capacitor/core @capacitor/cli @capacitor/ios
+          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/ios@6
           npx cap init "KazutoStudio" "com.kazutostudio.app" --web-dir="Kazoo"
           npx cap add ios
           npx cap sync ios
