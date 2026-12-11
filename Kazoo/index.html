@@ -1,154 +1,142 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Kazuto Studio">
-<title>KAZUTO STUDIO</title>
-<link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<link rel="icon" href="/apple-touch-icon.png">
-<script src="/studio.js" defer></script>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
+<title>Kazuto Studio</title>
 <style>
-  * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Rounded", sans-serif; }
-  body { background: #090909; color: #fff; min-height: 100vh; min-height: 100svh; display: grid; place-items: center; padding: 32px 20px; }
-  :focus-visible { outline: 2px solid #ddd; outline-offset: 3px; }
-  
-  /* Chrome Gradient Text */
-  .chrome-text {
-    background: linear-gradient(180deg, #ffffff 0%, #8a8a8a 50%, #ffffff 100%);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    font-weight: 900;
-  }
-
-  /* Loading Screen */
-  #loading-screen {
-    position: fixed; inset: 0; background: #090909;
-    display: flex; flex-direction: column; justify-content: center; align-items: center;
-    gap: 18px; z-index: 1; text-align: center; padding: 20px;
-    pointer-events: none; animation: dismiss-intro 240ms 540ms both;
-  }
-  #loading-screen .chrome-text { font-size: 34px; }
-  body:focus-within #loading-screen { display: none; }
-  .stars { letter-spacing: 6px; font-size: 18px; opacity: 0.85; }
-  .quote { font-style: italic; color: #bdbdbd; font-size: 15px; }
-  .bar-bg { width: min(240px, 100%); height: 6px; background: #262626; border-radius: 99px; overflow: hidden; margin-top: 10px; }
-  .bar-fill { height: 100%; background: linear-gradient(90deg, #fff, #888, #fff); transform-origin: left; animation: fill-bar 540ms ease-out both; }
-  .loading-label { font-size: 10px; letter-spacing: 2px; color: #777; font-weight: 700; }
-  @keyframes dismiss-intro { from { opacity: 1; } to { opacity: 0; visibility: hidden; } }
-  @keyframes fill-bar { from { transform: scaleX(0); } to { transform: scaleX(1); } }
-  @media (prefers-reduced-motion: reduce) { #loading-screen { display: none; } }
-
-  /* Main Studio */
-  #studio { width: min(100%, 480px); min-width: 0; display: flex; flex-direction: column; gap: 18px; }
-  .header { text-align: center; }
-  .header h1 { font-size: 30px; letter-spacing: 1px; }
-
-  .card {
-    background: linear-gradient(145deg, #242424, #141414 50%, #101010); border: 1px solid #484848;
-    border-radius: 24px; padding: 24px; text-align: center;
-  }
-  .card-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 16px; }
-  .badge { background: rgba(255,255,255,0.15); padding: 4px 10px; border-radius: 8px; font-size: 11px; font-weight: 700; }
-  .preview-letters { font-size: clamp(23px, 6.5vw, 34px); letter-spacing: 0.08em; margin: 12px 0; white-space: pre-wrap; overflow-wrap: anywhere; }
-  .active-page { font-size: 12px; color: #aaa; }
-
-  .control-label { display: block; font-size: 11px; font-weight: 700; color: #aaa; margin-bottom: 8px; letter-spacing: 0.5px; }
-  #tag-input {
-    width: 100%; padding: 14px; border-radius: 14px; border: 1px solid #333;
-    background: #1a1a1a; color: #fff; font-size: 16px;
-  }
-
-  .segmented { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-  .seg-btn {
-    background: #1a1a1a; color: #aaa; border: 1px solid #2a2a2a;
-    min-height: 44px; padding: 10px; border-radius: 12px; font-size: 13px; font-weight: 600; cursor: pointer;
-  }
-  .seg-btn:hover { border-color: #777; }
-  .seg-btn[aria-pressed="true"] { background: #fff; color: #090909; border-color: #fff; }
-
-  .toggle-box {
-    background: #141414; border-radius: 16px; padding: 16px;
-    display: flex; justify-content: space-between; align-items: center; gap: 12px; cursor: pointer;
-  }
-  .toggle-info { display: grid; gap: 4px; }
-  .toggle-info strong { font-size: 15px; }
-  .toggle-info span, .install-note { font-size: 12px; color: #aaa; line-height: 1.5; }
-  input[type="checkbox"] { flex: none; width: 22px; height: 22px; accent-color: #fff; }
-
-  .actions { display: grid; gap: 12px; }
-  .btn-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-  .action-btn {
-    display: grid; place-items: center; min-height: 48px; padding: 12px 8px;
-    border-radius: 16px; border: 1px solid transparent;
-    background: linear-gradient(180deg, #ffffff 0%, #b8b8b8 100%);
-    color: #090909; font-size: 14px; font-weight: 800; text-align: center; text-decoration: none; cursor: pointer;
-  }
-  .action-btn:hover { filter: brightness(1.12); }
-  .secondary-btn { background: #1e1e1e; color: #fff; border-color: #515151; }
-  .install-note { text-align: center; }
-  .status-box:empty { margin-top: -12px; }
-  .status-box:not(:empty) { background: #141414; border: 1px solid #373737; border-radius: 14px; padding: 12px; font-size: 13px; color: #ddd; text-align: center; }
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:#07090e;color:#f3f4f6;font-family:-apple-system,sans-serif;padding:calc(env(safe-area-inset-top,20px) + 12px) 16px 36px}
+.w{max-width:620px;margin:0 auto}
+.hd{text-align:center;margin-bottom:14px}
+.br{font-size:23px;font-weight:900;letter-spacing:2px;margin:2px 0}
+.tg{font-size:12px;color:#9ca3af;font-style:italic}
+.hero{background:#111622;border:1px solid rgba(255,255,255,.15);border-radius:20px;padding:16px;text-align:center;margin-bottom:12px;background-size:cover;background-position:center;position:relative;overflow:hidden}
+.hero::before{content:"";position:absolute;inset:0;background:rgba(7,9,14,.52)}
+.hero>*{position:relative;z-index:1}
+.top{display:flex;justify-content:space-between;margin-bottom:10px}
+.bdg{font-size:10px;font-weight:800;padding:4px 9px;border-radius:99px;background:rgba(0,0,0,.5);border:1px solid rgba(255,255,255,.18)}
+.word{font-size:34px;font-weight:900;letter-spacing:6px;background:linear-gradient(180deg,#fff,#9ca3af 55%,#e5e7eb);-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin:6px 0;word-break:break-word}
+.card{background:#0e121b;border:1px solid rgba(255,255,255,.11);border-radius:16px;padding:13px;margin-bottom:10px}
+.lbl{font-size:10.5px;font-weight:800;letter-spacing:1px;color:#9ca3af;text-transform:uppercase;margin-bottom:7px;display:block}
+input[type=text]{width:100%;padding:11px 13px;border-radius:11px;background:#141926;border:1px solid rgba(255,255,255,.14);color:#fff;font-size:16px;font-weight:700;outline:none}
+.tgrid{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.tbtn{padding:10px;border-radius:11px;font-size:12.5px;font-weight:800;border:1px solid rgba(255,255,255,.14);background:#141926;color:#fff;cursor:pointer}
+.tbtn.on{background:#fff;color:#07090e}
+.upRow{display:flex;gap:8px}
+.upBtn{flex:1;padding:11px;border-radius:11px;background:#141926;border:1px dashed rgba(255,255,255,.3);color:#fff;font-size:13px;font-weight:700;text-align:center;cursor:pointer}
+.clrBtn{padding:11px 14px;border-radius:11px;background:rgba(251,113,133,.15);border:1px solid rgba(251,113,133,.35);color:#fecdd3;font-size:13px;font-weight:700;cursor:pointer}
+.lgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(72px,1fr));gap:8px}
+.tile{background:#141926;border:1px solid rgba(255,255,255,.12);border-radius:13px;padding:7px 4px;text-align:center;cursor:pointer}
+.tile img{width:54px;height:54px;border-radius:11px;display:block;margin:0 auto 4px}
+.tile span{font-size:10px;color:#9ca3af;font-weight:700}
+.row{display:flex;align-items:center;justify-content:space-between}
+.row input{width:21px;height:21px;accent-color:#fff}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:12px}
+.btn{padding:14px 10px;border-radius:14px;font-size:13.5px;font-weight:800;border:1px solid rgba(255,255,255,.15);cursor:pointer}
+.b1{background:#141926;color:#fff}
+.b2{background:#fff;color:#07090e}
 </style>
 </head>
 <body>
-  <div id="loading-screen" aria-hidden="true">
-    <div class="stars">★★★★★</div>
-    <div class="chrome-text">KAZUTO STUDIO</div>
-    <p class="quote">“Build in silence. Shine in chrome.”</p>
-    <div class="bar-bg"><div class="bar-fill"></div></div>
-    <div class="loading-label">LOADING THEME ENGINE...</div>
+<div class="w">
+  <div class="hd"><div style="font-size:11px;letter-spacing:4px;color:#9ca3af">★★★★★</div><div class="br">KAZUTO STUDIO</div><div class="tg">“Build in silence. Shine in chrome.”</div></div>
+  <div class="hero" id="hero">
+    <div class="top"><span class="bdg" id="tBdg">LIQUID CHROME</span><span class="bdg" id="mBdg">PUBLIC</span></div>
+    <div class="word" id="word">KATO ZU</div>
+    <div style="font-size:11.5px;color:#d1d5db">Tap any letter below to save its icon</div>
   </div>
-
-  <main id="studio">
-    <header class="header">
-      <h1 class="chrome-text">KAZUTO STUDIO</h1>
-      <p class="quote">“Build in silence. Shine in chrome.”</p>
-    </header>
-
-    <div class="card">
-      <div class="card-top">
-        <span aria-hidden="true">★★★★★</span>
-        <span class="badge" id="mode-badge">PUBLIC MODE</span>
-      </div>
-      <div class="chrome-text preview-letters" id="preview-text">K A T O   Z U</div>
-      <div class="active-page" id="active-page-text">Active Page: KATO ZU Chrome</div>
+  <div class="card"><span class="lbl">1. Name or Gamertag</span><input type="text" id="inp" value="KATO ZU" maxlength="16"/></div>
+  <div class="card"><span class="lbl">2. Custom Photo / PNG Background</span>
+    <div class="upRow">
+      <label class="upBtn" for="fInp" id="upLbl">+ Upload Your Own Photo / PNG</label>
+      <input type="file" id="fInp" accept="image/*" style="display:none"/>
+      <button class="clrBtn" id="cBtn" type="button">Reset</button>
     </div>
-
-    <div>
-      <label class="control-label" for="tag-input">CUSTOM CHROME TEXT / ANAGRAM</label>
-      <input type="text" id="tag-input" value="K A T O   Z U" maxlength="40" autocomplete="off" spellcheck="false">
+  </div>
+  <div class="card"><span class="lbl">3. Metallic Finish</span>
+    <div class="tgrid" id="tGrid">
+      <button class="tbtn on" data-k="chrome">Liquid Chrome</button>
+      <button class="tbtn" data-k="obsidian">Obsidian Stealth</button>
+      <button class="tbtn" data-k="emerald">Cyber Emerald</button>
+      <button class="tbtn" data-k="rose">Rose Titanium</button>
     </div>
+  </div>
+  <div class="card"><span class="lbl">4. Chrome Letter Icons (Tap Tile to Save)</span><div class="lgrid" id="lGrid"></div></div>
+  <div class="card"><div class="row"><span style="font-weight:800;font-size:13.5px">Stealth Privacy Mode</span><input type="checkbox" id="stl"/></div></div>
+  <div class="acts"><button class="btn b1" id="pngBtn">Save Widget Banner</button><button class="btn b2" id="allBtn">Save Icon Sheet</button></div>
+</div>
+<script>
+const T={
+  chrome:{n:"LIQUID CHROME",b1:"#1a202c",b2:"#090b10",g1:"#fff",g2:"#9ca3af",g3:"#f3f4f6",bd:"rgba(255,255,255,.28)"},
+  obsidian:{n:"OBSIDIAN STEALTH",b1:"#141417",b2:"#050507",g1:"#9ca3af",g2:"#374151",g3:"#6b7280",bd:"rgba(156,163,175,.25)"},
+  emerald:{n:"CYBER EMERALD",b1:"#082219",b2:"#030d09",g1:"#6ee7b7",g2:"#059669",g3:"#a7f3d0",bd:"rgba(52,211,153,.35)"},
+  rose:{n:"ROSE TITANIUM",b1:"#261319",b2:"#0d0608",g1:"#fecdd3",g2:"#e11d48",g3:"#fda4af",bd:"rgba(251,113,133,.35)"}
+};
+let cur="chrome",uImg=null,uSrc="";
+const txt=()=>(document.getElementById("inp").value.trim()||"KATO ZU");
+const stl=()=>document.getElementById("stl").checked;
 
-    <div>
-      <div class="control-label" id="preset-label">WORKFLOW PAGE PRESET</div>
-      <div class="segmented" role="group" aria-labelledby="preset-label">
-        <button type="button" class="seg-btn" aria-pressed="false">Calls &amp; Everyday</button>
-        <button type="button" class="seg-btn" aria-pressed="true">KATO ZU Chrome</button>
-        <button type="button" class="seg-btn" aria-pressed="false">Social &amp; Minecraft</button>
-        <button type="button" class="seg-btn" aria-pressed="false">Music Hub</button>
-      </div>
-    </div>
+function bg(x,w,h,t){
+  if(uImg){
+    const s=Math.max(w/uImg.width,h/uImg.height),nw=uImg.width*s,nh=uImg.height*s;
+    x.drawImage(uImg,(w-nw)/2,(h-nh)/2,nw,nh);x.fillStyle="rgba(7,9,14,.48)";x.fillRect(0,0,w,h);
+  }else{
+    const g=x.createLinearGradient(0,0,w,h);g.addColorStop(0,t.b1);g.addColorStop(1,t.b2);x.fillStyle=g;x.fillRect(0,0,w,h);
+  }
+}
 
-    <label class="toggle-box">
-      <span class="toggle-info">
-        <strong id="stealth-label">Stealth Privacy Mode</strong>
-        <span id="stealth-help">Masks your text in the studio and in new PNG exports.</span>
-      </span>
-      <input type="checkbox" id="stealth-toggle" aria-labelledby="stealth-label" aria-describedby="stealth-help">
-    </label>
+function tile(ch){
+  const t=T[cur],c=document.createElement("canvas");c.width=c.height=512;const x=c.getContext("2d");
+  bg(x,512,512,t);x.strokeStyle=t.bd;x.lineWidth=8;x.strokeRect(24,24,464,464);
+  const g=x.createLinearGradient(0,130,0,390);g.addColorStop(0,t.g1);g.addColorStop(.5,t.g2);g.addColorStop(1,t.g3);
+  x.fillStyle=g;x.font="900 265px -apple-system,sans-serif";x.textAlign="center";x.textBaseline="middle";
+  x.fillText(stl()?"•":ch.toUpperCase(),256,268);return c;
+}
 
-    <div class="actions">
-      <div class="btn-grid">
-        <button type="button" class="action-btn secondary-btn" id="save-widget">Save Widget PNG</button>
-        <a class="action-btn" href="/KazutoStudio_ChromeIcons.mobileconfig" aria-describedby="install-note">Install Chrome Icons</a>
-      </div>
-      <p class="install-note" id="install-note">On iPhone or iPad, open the profile in Safari, then go to <strong>Settings → Profile Downloaded</strong>. The unsigned profile adds four web shortcuts; it doesn’t replace app icons.</p>
-      <div class="status-box" id="status-box" role="status"></div>
-    </div>
-    <canvas id="export-canvas" width="1024" height="512" hidden></canvas>
-  </main>
+function save(n,u){
+  const b=window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.nativeAction;
+  if(b)b.postMessage({type:"file",filename:n,dataUrl:u});
+  else{const a=document.createElement("a");a.href=u;a.download=n;a.click();}
+}
+
+function draw(){
+  const t=T[cur],st=stl(),raw=txt(),ls=raw.replace(/\s+/g,"").split("");
+  const h=document.getElementById("hero");
+  h.style.backgroundImage=uSrc?`url(${uSrc})`:`linear-gradient(145deg,${t.b1},${t.b2})`;h.style.borderColor=t.bd;
+  const w=document.getElementById("word");w.textContent=st?raw.replace(/[^\s]/g,"•"):raw.toUpperCase();
+  w.style.background=`linear-gradient(180deg,${t.g1},${t.g2} 55%,${t.g3})`;w.style.webkitBackgroundClip="text";
+  document.getElementById("tBdg").textContent=t.n;document.getElementById("mBdg").textContent=st?"STEALTH":"PUBLIC";
+  const g=document.getElementById("lGrid");g.innerHTML="";
+  ls.forEach(ch=>{
+    const u=tile(ch).toDataURL("image/png"),d=document.createElement("div");d.className="tile";
+    d.innerHTML=`<img src="${u}"><span>Save ${ch.toUpperCase()}</span>`;
+    d.onclick=()=>save("Icon_"+ch.toUpperCase()+".png",u);g.appendChild(d);
+  });
+}
+
+document.getElementById("fInp").onchange=e=>{
+  const f=e.target.files&&e.target.files[0];if(!f)return;
+  const r=new FileReader();r.onload=ev=>{const i=new Image();i.onload=()=>{uImg=i;uSrc=ev.target.result;document.getElementById("upLbl").textContent="✓ Custom Image Loaded";draw();};i.src=ev.target.result;};r.readAsDataURL(f);
+};
+document.getElementById("cBtn").onclick=()=>{uImg=null;uSrc="";document.getElementById("fInp").value="";document.getElementById("upLbl").textContent="+ Upload Your Own Photo / PNG";draw();};
+document.getElementById("inp").oninput=draw;document.getElementById("stl").onchange=draw;
+document.querySelectorAll(".tbtn").forEach(b=>b.onclick=()=>{cur=b.dataset.k;document.querySelectorAll(".tbtn").forEach(x=>x.classList.toggle("on",x===b));draw();});
+document.getElementById("pngBtn").onclick=()=>{
+  const t=T[cur],st=stl(),raw=txt(),s=st?raw.replace(/[^\s]/g,"•"):raw.toUpperCase();
+  const c=document.createElement("canvas");c.width=1024;c.height=512;const x=c.getContext("2d");
+  bg(x,1024,512,t);x.strokeStyle=t.bd;x.lineWidth=8;x.strokeRect(26,26,972,460);
+  const g=x.createLinearGradient(0,170,0,350);g.addColorStop(0,t.g1);g.addColorStop(.5,t.g2);g.addColorStop(1,t.g3);
+  x.fillStyle=g;x.font="900 116px -apple-system,sans-serif";x.textAlign="center";x.textBaseline="middle";x.fillText(s,512,268);
+  save("KazutoStudio_Widget.png",c.toDataURL("image/png"));
+};
+document.getElementById("allBtn").onclick=()=>{
+  const ls=txt().replace(/\s+/g,"").split("");if(!ls.length)return;
+  const c=document.createElement("canvas");c.width=ls.length*280+40;c.height=320;const x=c.getContext("2d");
+  x.fillStyle="#07090e";x.fillRect(0,0,c.width,c.height);ls.forEach((ch,i)=>x.drawImage(tile(ch),20+i*280,20,260,260));
+  save("KazutoStudio_Sheet.png",c.toDataURL("image/png"));
+};
+draw();
+</script>
 </body>
 </html>
