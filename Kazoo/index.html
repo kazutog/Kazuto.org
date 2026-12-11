@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Kazuto Studio">
+<title>KAZUTO STUDIO</title>
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="icon" href="/apple-touch-icon.png">
+<script src="/studio.js" defer></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Rounded", sans-serif; }
+  body { background: #090909; color: #fff; min-height: 100vh; min-height: 100svh; display: grid; place-items: center; padding: 32px 20px; }
+  :focus-visible { outline: 2px solid #ddd; outline-offset: 3px; }
+  
+  /* Chrome Gradient Text */
+  .chrome-text {
+    background: linear-gradient(180deg, #ffffff 0%, #8a8a8a 50%, #ffffff 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    font-weight: 900;
+  }
+
+  /* Loading Screen */
+  #loading-screen {
+    position: fixed; inset: 0; background: #090909;
+    display: flex; flex-direction: column; justify-content: center; align-items: center;
+    gap: 18px; z-index: 1; text-align: center; padding: 20px;
+    pointer-events: none; animation: dismiss-intro 240ms 540ms both;
+  }
+  #loading-screen .chrome-text { font-size: 34px; }
+  body:focus-within #loading-screen { display: none; }
+  .stars { letter-spacing: 6px; font-size: 18px; opacity: 0.85; }
+  .quote { font-style: italic; color: #bdbdbd; font-size: 15px; }
+  .bar-bg { width: min(240px, 100%); height: 6px; background: #262626; border-radius: 99px; overflow: hidden; margin-top: 10px; }
+  .bar-fill { height: 100%; background: linear-gradient(90deg, #fff, #888, #fff); transform-origin: left; animation: fill-bar 540ms ease-out both; }
+  .loading-label { font-size: 10px; letter-spacing: 2px; color: #777; font-weight: 700; }
+  @keyframes dismiss-intro { from { opacity: 1; } to { opacity: 0; visibility: hidden; } }
+  @keyframes fill-bar { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+  @media (prefers-reduced-motion: reduce) { #loading-screen { display: none; } }
+
+  /* Main Studio */
+  #studio { width: min(100%, 480px); min-width: 0; display: flex; flex-direction: column; gap: 18px; }
+  .header { text-align: center; }
+  .header h1 { font-size: 30px; letter-spacing: 1px; }
+
+  .card {
+    background: linear-gradient(145deg, #242424, #141414 50%, #101010); border: 1px solid #484848;
+    border-radius: 24px; padding: 24px; text-align: center;
+  }
+  .card-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 16px; }
+  .badge { background: rgba(255,255,255,0.15); padding: 4px 10px; border-radius: 8px; font-size: 11px; font-weight: 700; }
+  .preview-letters { font-size: clamp(23px, 6.5vw, 34px); letter-spacing: 0.08em; margin: 12px 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .active-page { font-size: 12px; color: #aaa; }
+
+  .control-label { display: block; font-size: 11px; font-weight: 700; color: #aaa; margin-bottom: 8px; letter-spacing: 0.5px; }
+  #tag-input {
+    width: 100%; padding: 14px; border-radius: 14px; border: 1px solid #333;
+    background: #1a1a1a; color: #fff; font-size: 16px;
+  }
+
+  .segmented { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .seg-btn {
+    background: #1a1a1a; color: #aaa; border: 1px solid #2a2a2a;
+    min-height: 44px; padding: 10px; border-radius: 12px; font-size: 13px; font-weight: 600; cursor: pointer;
+  }
+  .seg-btn:hover { border-color: #777; }
+  .seg-btn[aria-pressed="true"] { background: #fff; color: #090909; border-color: #fff; }
+
+  .toggle-box {
+    background: #141414; border-radius: 16px; padding: 16px;
+    display: flex; justify-content: space-between; align-items: center; gap: 12px; cursor: pointer;
+  }
+  .toggle-info { display: grid; gap: 4px; }
+  .toggle-info strong { font-size: 15px; }
+  .toggle-info span, .install-note { font-size: 12px; color: #aaa; line-height: 1.5; }
+  input[type="checkbox"] { flex: none; width: 22px; height: 22px; accent-color: #fff; }
+
+  .actions { display: grid; gap: 12px; }
+  .btn-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .action-btn {
+    display: grid; place-items: center; min-height: 48px; padding: 12px 8px;
+    border-radius: 16px; border: 1px solid transparent;
+    background: linear-gradient(180deg, #ffffff 0%, #b8b8b8 100%);
+    color: #090909; font-size: 14px; font-weight: 800; text-align: center; text-decoration: none; cursor: pointer;
+  }
+  .action-btn:hover { filter: brightness(1.12); }
+  .secondary-btn { background: #1e1e1e; color: #fff; border-color: #515151; }
+  .install-note { text-align: center; }
+  .status-box:empty { margin-top: -12px; }
+  .status-box:not(:empty) { background: #141414; border: 1px solid #373737; border-radius: 14px; padding: 12px; font-size: 13px; color: #ddd; text-align: center; }
+</style>
+</head>
+<body>
+  <div id="loading-screen" aria-hidden="true">
+    <div class="stars">★★★★★</div>
+    <div class="chrome-text">KAZUTO STUDIO</div>
+    <p class="quote">“Build in silence. Shine in chrome.”</p>
+    <div class="bar-bg"><div class="bar-fill"></div></div>
+    <div class="loading-label">LOADING THEME ENGINE...</div>
+  </div>
+
+  <main id="studio">
+    <header class="header">
+      <h1 class="chrome-text">KAZUTO STUDIO</h1>
+      <p class="quote">“Build in silence. Shine in chrome.”</p>
+    </header>
+
+    <div class="card">
+      <div class="card-top">
+        <span aria-hidden="true">★★★★★</span>
+        <span class="badge" id="mode-badge">PUBLIC MODE</span>
+      </div>
+      <div class="chrome-text preview-letters" id="preview-text">K A T O   Z U</div>
+      <div class="active-page" id="active-page-text">Active Page: KATO ZU Chrome</div>
+    </div>
+
+    <div>
+      <label class="control-label" for="tag-input">CUSTOM CHROME TEXT / ANAGRAM</label>
+      <input type="text" id="tag-input" value="K A T O   Z U" maxlength="40" autocomplete="off" spellcheck="false">
+    </div>
+
+    <div>
+      <div class="control-label" id="preset-label">WORKFLOW PAGE PRESET</div>
+      <div class="segmented" role="group" aria-labelledby="preset-label">
+        <button type="button" class="seg-btn" aria-pressed="false">Calls &amp; Everyday</button>
+        <button type="button" class="seg-btn" aria-pressed="true">KATO ZU Chrome</button>
+        <button type="button" class="seg-btn" aria-pressed="false">Social &amp; Minecraft</button>
+        <button type="button" class="seg-btn" aria-pressed="false">Music Hub</button>
+      </div>
+    </div>
+
+    <label class="toggle-box">
+      <span class="toggle-info">
+        <strong id="stealth-label">Stealth Privacy Mode</strong>
+        <span id="stealth-help">Masks your text in the studio and in new PNG exports.</span>
+      </span>
+      <input type="checkbox" id="stealth-toggle" aria-labelledby="stealth-label" aria-describedby="stealth-help">
+    </label>
+
+    <div class="actions">
+      <div class="btn-grid">
+        <button type="button" class="action-btn secondary-btn" id="save-widget">Save Widget PNG</button>
+        <a class="action-btn" href="/KazutoStudio_ChromeIcons.mobileconfig" aria-describedby="install-note">Install Chrome Icons</a>
+      </div>
+      <p class="install-note" id="install-note">On iPhone or iPad, open the profile in Safari, then go to <strong>Settings → Profile Downloaded</strong>. The unsigned profile adds four web shortcuts; it doesn’t replace app icons.</p>
+      <div class="status-box" id="status-box" role="status"></div>
+    </div>
+    <canvas id="export-canvas" width="1024" height="512" hidden></canvas>
+  </main>
+</body>
+</html>
