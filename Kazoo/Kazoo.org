@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <title>Kazuto Studio — Chrome Widget Generator + Apple Profile Builder</title>
+  <meta name="theme-color" content="#0b0f17" />
+  <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
+  <style>
+    :root{
+      --bg:#0b0f17;
+      --card:#111827;
+      --card2:#0f172a;
+      --text:#e5e7eb;
+      --muted:#9ca3af;
+      --line:rgba(255,255,255,.10);
+      --accent:#60a5fa;
+      --accent2:#34d399;
+      --danger:#fb7185;
+      --radius:18px;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Inter, Arial, sans-serif;
+      background: radial-gradient(1200px 700px at 20% -10%, rgba(96,165,250,.22), transparent 55%),
+                  radial-gradient(900px 600px at 90% 10%, rgba(52,211,153,.14), transparent 50%),
+                  var(--bg);
+      color:var(--text);
+      padding: 18px 16px 40px;
+    }
+    .wrap{max-width:1050px;margin:0 auto}
+    header{
+      display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap;
+      padding: 14px 16px;
+      border:1px solid var(--line);
+      background: rgba(17,24,39,.72);
+      backdrop-filter: blur(12px);
+      border-radius: var(--radius);
+    }
+    .brand{display:flex;gap:12px;align-items:center}
+    .logo{
+      width:44px;height:44px;border-radius:14px;
+      background: linear-gradient(135deg, #60a5fa, #34d399);
+      display:grid;place-items:center;color:#071019;font-weight:900;letter-spacing:.5px;
+      box-shadow: 0 10px 30px rgba(96,165,250,.22);
+    }
+    h1{font-size:17px;margin:0;line-height:1.2}
+    .sub{font-size:12.5px;color:var(--muted);margin-top:2px}
+    .pill{
+      font-size:12px;color:#dbeafe;
+      border:1px solid rgba(96,165,250,.35);
+      background: rgba(96,165,250,.12);
+      padding:7px 10px;border-radius:999px;
+    }
+    .grid{
+      display:grid;
+      grid-template-columns: 1.05fr .95fr;
+      gap:16px;
+      margin-top:16px;
+    }
+    @media (max-width: 900px){ .grid{grid-template-columns:1fr} }
+    .card{
+      border:1px solid var(--line);
+      background: rgba(17,24,39,.74);
+      backdrop-filter: blur(12px);
+      border-radius: var(--radius);
+      padding: 16px;
+    }
+    .card h2{font-size:15px;margin:0 0 10px}
+    .muted{color:var(--muted);font-size:12.5px;line-height:1.45}
+    .row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+    @media (max-width: 520px){ .row{grid-template-columns:1fr} }
+    label{display:block;font-size:12px;color:var(--muted);margin:10px 0 6px}
+    input[type="text"], input[type="url"], select, textarea{
+      width:100%;
+      padding: 11px 12px;
+      border-radius: 13px;
+      border:1px solid var(--line);
+      background: rgba(15,23,42,.88);
+      color: var(--text);
+      outline:none;
+      font-size:14px;
+    }
+    textarea{min-height:94px;resize:vertical;font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;font-size:12px}
+    .btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+    button, .btn{
+      appearance:none;border:0;cursor:pointer;
+      padding: 11px 13px;border-radius: 14px;
+      font-weight:700;font-size:13.5px;
+      color:#061019;background: linear-gradient(135deg, var(--accent), #93c5fd);
+      text-decoration:none;display:inline-flex;align-items:center;gap:8px;
+    }
+    button.secondary, .btn.secondary{
+      color: var(--text);
+      background: rgba(255,255,255,.07);
+      border: 1px solid var(--line);
+      font-weight:600;
+    }
+    button.good{background: linear-gradient(135deg, var(--accent2), #6ee7b7); color:#05130d}
+    button.danger{background: rgba(251,113,133,.16); color:#fecdd3; border:1px solid rgba(251,113,133,.35)}
+    .previewBox{
+      display:flex;gap:14px;align-items:center;flex-wrap:wrap;
+      padding: 12px;border-radius:16px;border:1px solid var(--line);
+      background: rgba(15,23,42,.7);margin-top:10px;
+    }
+    canvas{width:96px;height:96px;border-radius:22px;border:1px solid var(--line);background:#0b1220}
+    .list{margin-top:10px;display:flex;flex-direction:column;gap:8px}
+    .item{
+      display:flex;align-items:center;justify-content:space-between;gap:10px;
+      padding:10px 12px;border-radius:14px;border:1px solid var(--line);
+      background: rgba(15,23,42,.65);
+    }
+    .itemLeft{display:flex;align-items:center;gap:10px;min-width:0}
+    .mini{width:38px;height:38px;border-radius:11px;border:1px solid var(--line);object-fit:cover;background:#0b1220}
+    .title{font-weight:700;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .url{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:340px}
+    .note{
+      margin-top:12px;padding:11px 12px;border-radius:14px;
+      border:1px solid rgba(52,211,153,.28);
+      background: rgba(52,211,153,.09);
+      color:#d1fae5;font-size:12.5px;line-height:1.45;
+    }
+    .warn{
+      margin-top:10px;padding:11px 12px;border-radius:14px;
+      border:1px solid rgba(251,113,133,.28);
+      background: rgba(251,113,133,.09);
+      color:#ffe4e6;font-size:12.5px;line-height:1.45;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand">
+        <div class="logo">KS</div>
+        <div>
+          <h1>Kazuto Studio</h1>
+          <div class="sub">Chrome Widget Launcher Generator + Apple Configuration Profile Builder (.mobileconfig)</div>
+        </div>
+      </div>
+      <div class="pill">No Jailbreak • No Xcode • Works on iPad Safari</div>
+    </header>
+
+    <div class="grid">
+      <section class="card">
+        <h2>1) Build Your Chrome-Style Launcher / Web Clip Icon</h2>
+        <div class="muted">
+          Create clean Home Screen app icons that open your site (or Chrome URL scheme) directly—plus export a real Apple
+          <b>.mobileconfig</b> profile you can install in <b>Settings → General → VPN &amp; Device Management</b>.
+        </div>
+
+        <div class="row">
+          <div>
+            <label>App / Icon Label (Home Screen Name)</label>
+            <input id="label" type="text" value="Kazuto AI" maxlength="24" />
+          </div>
+          <div>
+            <label>Target URL (Website or Chrome Scheme)</label>
+            <input id="targetUrl" type="url" value="https://example.com" />
+          </div>
+        </div>
+
+        <div class="row">
+          <div>
+            <label>Quick Preset (Optional)</label>
+            <select id="preset">
+              <option value="">Custom URL above</option>
+              <option value="googlechrome://">Open Google Chrome App (googlechrome://)</option>
+              <option value="googlechromes://example.com">Open example.com in Chrome (googlechromes://)</option>
+              <option value="https://google.com">Google Search (HTTPS)</option>
+              <option value="https://youtube.com">YouTube (HTTPS)</option>
+            </select>
+          </div>
+          <div>
+            <label>Full Screen Web App Mode</label>
+            <select id="fullScreen">
+              <option value="true" selected>Yes (App-like window)</option>
+              <option value="false">No (Opens in Safari)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="row">
+          <div>
+            <label>Icon Badge Text (if no image uploaded)</label>
+            <input id="badgeText" type="text" value="K" maxlength="4" />
+          </div>
+          <div>
+            <label>Icon Background Style</label>
+            <select id="bgStyle">
+              <option value="chrome" selected>Chrome Neon Gradient</option>
+              <option value="midnight">Midnight Blue</option>
+              <option value="emerald">Emerald Mint</option>
+              <option value="sunset">Sunset Coral</option>
+            </select>
+          </div>
+        </div>
+
+        <label>Upload Custom PNG/JPG Icon (Optional — overrides generated icon)</label>
+        <input id="iconFile" type="file" accept="image/*" />
+
+        <div class="previewBox">
+          <canvas id="iconCanvas" width="512" height="512"></canvas>
+          <div style="flex:1;min-width:220px">
+            <div style="font-weight:800;font-size:14px" id="prevTitle">Kazuto AI</div>
+            <div class="muted" id="prevUrl" style="word-break:break-all">https://example.com</div>
+            <div class="btns">
+              <button class="secondary" id="btnAdd" type="button">+ Add to Profile Pack</button>
+              <button class="secondary" id="btnPng" type="button">Download Icon PNG</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="note">
+          <b>iPad Safari Tip:</b> You can also tap <b>Share → Add to Home Screen</b> on any deployed URL—or download the generated
+          <b>.mobileconfig</b> profile to install multiple Home Screen icons in one tap.
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>2) Apple Configuration Profile Pack (.mobileconfig)</h2>
+        <div class="muted">
+          Add 1 or more Web Clips below, then download a valid Apple Configuration Profile (<b>.mobileconfig</b>) containing embedded PNG icons.
+        </div>
+
+        <div class="row">
+          <div>
+            <label>Profile Display Name</label>
+            <input id="profileName" type="text" value="Kazuto Chrome Launcher Pack" />
+          </div>
+          <div>
+            <label>Organization</label>
+            <input id="profileOrg" type="text" value="Kazuto Studio" />
+          </div>
+        </div>
+
+        <div class="list" id="clipList"></div>
+
+        <div class="btns">
+          <button class="good" id="btnDownloadProfile" type="button">Download .mobileconfig Profile</button>
