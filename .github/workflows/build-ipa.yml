@@ -1,1 +1,145 @@
+name: Build KazutoStudio IPA
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+
+jobs:
+  build:
+    runs-on: macos-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Native iOS App Project
+        run: |
+          mkdir -p AppSrc/Assets.xcassets/AppIcon.appiconset
+
+          cat << 'EOF' > AppSrc/AppDelegate.swift
+          import UIKit
+          import WebKit
+
+          @main
+          class AppDelegate: UIResponder, UIApplicationDelegate, WKNavigationDelegate {
+              var window: UIWindow?
+
+              func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
+                  let window = UIWindow(frame: UIScreen.main.bounds)
+                  let vc = UIViewController()
+                  let config = WKWebViewConfiguration()
+                  config.preferences.setValue(true, forKey: "allowFileAccessFromFileURLs")
+                  let webView = WKWebView(frame: vc.view.bounds, configuration: config)
+                  webView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+                  webView.navigationDelegate = self
+                  vc.view.addSubview(webView)
+
+                  if let url = Bundle.main.url(forResource: "index", withExtension: "html", subdirectory: "Kazoo") {
+                      webView.loadFileURL(url, allowingReadAccessTo: url.deletingLastPathComponent())
+                  }
+
+                  window.rootViewController = vc
+                  window.makeKeyAndVisible()
+                  self.window = window
+                  return true
+              }
+          }
+          EOF
+
+          cat << 'EOF' > AppSrc/Info.plist
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://apple.com">
+          <plist version="1.0">
+          <dict>
+              <key>CFBundleExecutable</key>
+              <string>KazutoStudio</string>
+              <key>CFBundleIdentifier</key>
+              <string>com.kazutostudio.app</string>
+              <key>CFBundleName</key>
+              <string>KazutoStudio</string>
+              <key>CFBundleDisplayName</key>
+              <string>KazutoStudio</string>
+              <key>CFBundleShortVersionString</key>
+              <string>1.0</string>
+              <key>CFBundleVersion</key>
+              <string>1</string>
+              <key>CFBundlePackageType</key>
+              <string>APPL</string>
+              <key>LSRequiresIPhoneOS</key>
+              <true/>
+              <key>UILaunchScreen</key>
+              <dict/>
+          </dict>
+          </plist>
+          EOF
+
+          cat << 'EOF' > AppSrc/Assets.xcassets/AppIcon.appiconset/Contents.json
+          {
+            "images" : [
+              {
+                "filename" : "icon.png",
+                "idiom" : "universal",
+                "platform" : "ios",
+                "size" : "1024x1024"
+              }
+            ],
+            "info" : {
+              "author" : "xcode",
+              "version" : 1
+            }
+          }
+          EOF
+
+          if [ -f "Kazoo/apple-touch-icon.png" ]; then
+            sips -s format png -z 1024 1024 Kazoo/apple-touch-icon.png --out AppSrc/Assets.xcassets/AppIcon.appiconset/icon.png
+          fi
+
+          cat << 'EOF' > project.yml
+          name: KazutoStudio
+          options:
+            bundleIdPrefix: com.kazutostudio
+          targets:
+            KazutoStudio:
+              type: application
+              platform: iOS
+              deploymentTarget: "15.0"
+              sources:
+                - path: AppSrc
+                - path: Kazoo
+                  type: folder
+              settings:
+                base:
+                  INFOPLIST_FILE: AppSrc/Info.plist
+                  PRODUCT_BUNDLE_IDENTIFIER: com.kazutostudio.app
+                  ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+          EOF
+
+          xcodegen generate
+
+      - name: Build Unsigned .app Bundle
+        run: |
+          xcodebuild -project KazutoStudio.xcodeproj \
+            -scheme KazutoStudio \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY=""
+
+      - name: Package Payload into IPA
+        run: |
+          mkdir Payload
+          cp -r build/Build/Products/Release-iphoneos/KazutoStudio.app Payload/
+          zip -r KazutoStudio.ipa Payload
+
+      - name: Upload IPA Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: KazutoStudio-IPA
+          path: KazutoStudio.ipa
 
